@@ -29,14 +29,14 @@ func NewGormRepository(db *gorm.DB) *GormRepository {
 
 func (r *GormRepository) GetAll(ctx context.Context) ([]Product, error) {
 	var products []Product
-	err := r.db.WithContext(ctx).Order("id asc").Find(&products).Error
+	err := r.db.WithContext(ctx).Preload("Category").Order("id asc").Find(&products).Error
 	return products, err
 }
 
 func (r *GormRepository) GetByID(ctx context.Context, id int) (Product, error) {
 	var p Product
 
-	err := r.db.WithContext(ctx).First(&p, id).Error
+	err := r.db.WithContext(ctx).Preload("Category").First(&p, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Product{}, ErrNotFound
 	}
@@ -51,14 +51,16 @@ func (r *GormRepository) Create(ctx context.Context, p *Product) error {
 	if err := r.db.WithContext(ctx).Create(p).Error; err != nil {
 		return err
 	}
-	return r.db.WithContext(ctx).First(p, p.ID).Error
+	return r.db.WithContext(ctx).Preload("Category").First(p, p.ID).Error
 }
 
 func (r *GormRepository) Update(ctx context.Context, p *Product) error {
+	p.Category = nil
+
 	if err := r.db.WithContext(ctx).Save(p).Error; err != nil {
 		return err
 	}
-	return r.db.WithContext(ctx).First(p, p.ID).Error
+	return r.db.WithContext(ctx).Preload("Category").First(p, p.ID).Error
 }
 
 func (r *GormRepository) Delete(ctx context.Context, id int) error {

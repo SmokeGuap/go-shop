@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"go-shop/internal/category"
 	"go-shop/internal/config"
 	"go-shop/internal/product"
 
@@ -42,7 +43,7 @@ func main() {
 		}
 	}()
 
-	err = db.AutoMigrate(&product.Product{})
+	err = db.AutoMigrate(&category.Category{}, &product.Product{})
 	if err != nil {
 		log.Fatalf("Migration error: %v\n", err)
 	}
@@ -50,12 +51,21 @@ func main() {
 	productRepo := product.NewGormRepository(db)
 	productHandler := product.NewProductHandler(productRepo)
 
+	categoryRepo := category.NewGormRepository(db)
+	categoryHandler := category.NewCategoryHandler(categoryRepo)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /products", productHandler.GetProducts)
 	mux.HandleFunc("GET /products/{id}", productHandler.GetProductByID)
 	mux.HandleFunc("POST /products", productHandler.CreateProduct)
 	mux.HandleFunc("PUT /products/{id}", productHandler.UpdateProduct)
 	mux.HandleFunc("DELETE /products/{id}", productHandler.DeleteProduct)
+
+	mux.HandleFunc("GET /categories", categoryHandler.GetCategories)
+	mux.HandleFunc("GET /categories/{id}", categoryHandler.GetCategoryByID)
+	mux.HandleFunc("POST /categories", categoryHandler.CreateCategory)
+	mux.HandleFunc("PUT /categories/{id}", categoryHandler.UpdateCategory)
+	mux.HandleFunc("DELETE /categories/{id}", categoryHandler.DeleteCategory)
 
 	serverCtx, cancelServerCtx := context.WithCancel(context.Background())
 	defer cancelServerCtx()
