@@ -22,6 +22,9 @@ type Config struct {
 	WriteTimeout      time.Duration
 	IdleTimeout       time.Duration
 	MaxHeaderBytes    int
+
+	JwtSecret     string
+	JwtExpiration time.Duration
 }
 
 func Load() (Config, error) {
@@ -59,6 +62,12 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	jwtSecret := envOrDefault("JWT_SECRET", "jwt_long_secret")
+	jwtExpiration, err := envDurationOrDefault("JWT_EXPIRATION", 24*time.Hour)
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DSN:  dsn,
 		Addr: envOrDefault("ADDR", ":8080"),
@@ -68,6 +77,9 @@ func Load() (Config, error) {
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
+
+		JwtSecret:     jwtSecret,
+		JwtExpiration: jwtExpiration,
 	}, nil
 }
 
