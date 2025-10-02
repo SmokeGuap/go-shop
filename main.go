@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"go-shop/internal/auth"
+	"go-shop/internal/cart"
 	"go-shop/internal/category"
 	"go-shop/internal/config"
 	"go-shop/internal/product"
@@ -45,7 +46,7 @@ func main() {
 		}
 	}()
 
-	err = db.AutoMigrate(&category.Category{}, &product.Product{}, &user.User{})
+	err = db.AutoMigrate(&category.Category{}, &product.Product{}, &user.User{}, &cart.Cart{}, &cart.CartItem{})
 	if err != nil {
 		log.Fatalf("Migration error: %v\n", err)
 	}
@@ -64,22 +65,33 @@ func main() {
 	userService := user.NewService(userRepo, tokens)
 	userHandler := user.NewHandler(userService)
 
+	cartRepo := cart.NewGormRepository(db)
+	cartService := cart.NewService(cartRepo, productRepo)
+	cartHandler := cart.NewHandler(cartService)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /products", productHandler.GetProducts)
 	mux.HandleFunc("GET /products/{id}", productHandler.GetProductByID)
-	mux.Handle("POST /products", authMiddleware.RequireAuth(http.HandlerFunc(productHandler.CreateProduct)))
-	mux.Handle("PUT /products/{id}", authMiddleware.RequireAuth(http.HandlerFunc(productHandler.UpdateProduct)))
+	mux.Handle("POST /products", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.CreateProduct))))
+	mux.Handle("PUT /products/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.UpdateProduct))))
 	mux.Handle("DELETE /products/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.DeleteProduct))))
 
 	mux.HandleFunc("GET /categories", categoryHandler.GetCategories)
 	mux.HandleFunc("GET /categories/{id}", categoryHandler.GetCategoryByID)
-	mux.Handle("POST /categories", authMiddleware.RequireAuth(http.HandlerFunc(categoryHandler.CreateCategory)))
-	mux.Handle("PUT /categories/{id}", authMiddleware.RequireAuth(http.HandlerFunc(categoryHandler.UpdateCategory)))
+	mux.Handle("POST /categories", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(categoryHandler.CreateCategory))))
+	mux.Handle("PUT /categories/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(categoryHandler.UpdateCategory))))
 	mux.Handle("DELETE /categories/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(categoryHandler.DeleteCategory))))
 
 	mux.HandleFunc("POST /auth/register", userHandler.Register)
 	mux.HandleFunc("POST /auth/login", userHandler.Login)
 	mux.Handle("GET /auth/me", authMiddleware.RequireAuth(http.HandlerFunc(userHandler.Me)))
+
+	mux.Handle("GET /cart", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.GetCart)))
+	mux.Handle("POST /cart", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.CreateCart)))
+	mux.Handle("POST /cart/items", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.AddItem)))
+	mux.Handle("PUT /cart/items/{id}", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.UpdateItem)))
+	mux.Handle("DELETE /cart/items/{id}", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.RemoveItem)))
+	mux.Handle("DELETE /cart", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.DeleteCart)))
 
 	serverCtx, cancelServerCtx := context.WithCancel(context.Background())
 	defer cancelServerCtx()
