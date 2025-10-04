@@ -28,7 +28,7 @@ func (h *CategoryHandler) GetCategories(w http.ResponseWriter, r *http.Request) 
 
 func (h *CategoryHandler) GetCategoryByID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	id, err := helpers.ParseID(r)
+	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
 		return
@@ -72,7 +72,7 @@ func (h *CategoryHandler) CreateCategory(w http.ResponseWriter, r *http.Request)
 
 func (h *CategoryHandler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	id, err := helpers.ParseID(r)
+	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
 		return
@@ -109,7 +109,7 @@ func (h *CategoryHandler) UpdateCategory(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *CategoryHandler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
-	id, err := helpers.ParseID(r)
+	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
 		return

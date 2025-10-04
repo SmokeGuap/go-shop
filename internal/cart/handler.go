@@ -87,7 +87,7 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	itemID, err := helpers.ParseID(r)
+	itemID, err := helpers.ParsePath(r, "id")
 	if err != nil || itemID <= 0 {
 		http.Error(w, "Invalid item ID", http.StatusBadRequest)
 		return
@@ -119,7 +119,7 @@ func (h *Handler) RemoveItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	itemID, err := helpers.ParseID(r)
+	itemID, err := helpers.ParsePath(r, "id")
 	if err != nil || itemID <= 0 {
 		http.Error(w, "Invalid item ID", http.StatusBadRequest)
 		return

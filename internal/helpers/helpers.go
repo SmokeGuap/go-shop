@@ -6,9 +6,8 @@ import (
 	"strconv"
 )
 
-func ParseID(r *http.Request) (int, error) {
-	idStr := r.PathValue("id")
-	return strconv.Atoi(idStr)
+func ParsePath(r *http.Request, name string) (int, error) {
+	return strconv.Atoi(r.PathValue(name))
 }
 
 func WriteValidationErrors(w http.ResponseWriter, errs []FieldError) {

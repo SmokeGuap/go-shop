@@ -32,6 +32,9 @@ func (r *GormRepository) GetByUserID(ctx context.Context, userID uint) (Cart, er
 	var c Cart
 	err := r.db.WithContext(ctx).
 		Preload("Items.Product").
+		Preload("Items.Product.Images", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position asc, id asc")
+		}).
 		Where("user_id = ?", userID).
 		First(&c).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {

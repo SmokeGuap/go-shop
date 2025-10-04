@@ -8,7 +8,8 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("product not found")
+	ErrNotFound      = errors.New("product not found")
+	ErrImageNotFound = errors.New("product image not found")
 )
 
 type Repository interface {
@@ -17,6 +18,18 @@ type Repository interface {
 	Create(ctx context.Context, p *Product) error
 	Update(ctx context.Context, p *Product) error
 	Delete(ctx context.Context, id int) error
+	GetImage(ctx context.Context, productID int, imageID int) (ProductImage, error)
+	CreateImage(ctx context.Context, productID int, image *ProductImage) error
+	UpdateImage(ctx context.Context, productID int, image *ProductImage) error
+	DeleteImage(ctx context.Context, productID int, imageID int) error
+}
+
+func preloadProduct(db *gorm.DB) *gorm.DB {
+	return db.
+		Preload("Category").
+		Preload("Images", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position asc, id asc")
+		})
 }
 
 type GormRepository struct {
@@ -29,14 +42,14 @@ func NewGormRepository(db *gorm.DB) *GormRepository {
 
 func (r *GormRepository) GetAll(ctx context.Context) ([]Product, error) {
 	var products []Product
-	err := r.db.WithContext(ctx).Preload("Category").Order("id asc").Find(&products).Error
+	err := preloadProduct(r.db.WithContext(ctx)).Order("id asc").Find(&products).Error
 	return products, err
 }
 
 func (r *GormRepository) GetByID(ctx context.Context, id int) (Product, error) {
 	var p Product
 
-	err := r.db.WithContext(ctx).Preload("Category").First(&p, id).Error
+	err := preloadProduct(r.db.WithContext(ctx)).First(&p, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Product{}, ErrNotFound
 	}
@@ -48,19 +61,24 @@ func (r *GormRepository) GetByID(ctx context.Context, id int) (Product, error) {
 }
 
 func (r *GormRepository) Create(ctx context.Context, p *Product) error {
-	if err := r.db.WithContext(ctx).Create(p).Error; err != nil {
-		return err
-	}
-	return r.db.WithContext(ctx).Preload("Category").First(p, p.ID).Error
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(p).Error; err != nil {
+			return err
+		}
+		return preloadProduct(tx).First(p, p.ID).Error
+	})
 }
 
 func (r *GormRepository) Update(ctx context.Context, p *Product) error {
 	p.Category = nil
+	p.Images = nil
 
-	if err := r.db.WithContext(ctx).Save(p).Error; err != nil {
-		return err
-	}
-	return r.db.WithContext(ctx).Preload("Category").First(p, p.ID).Error
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(p).Error; err != nil {
+			return err
+		}
+		return preloadProduct(tx).First(p, p.ID).Error
+	})
 }
 
 func (r *GormRepository) Delete(ctx context.Context, id int) error {
@@ -72,4 +90,62 @@ func (r *GormRepository) Delete(ctx context.Context, id int) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (r *GormRepository) GetImage(ctx context.Context, productID int, imageID int) (ProductImage, error) {
+	var image ProductImage
+	err := r.db.WithContext(ctx).
+		Where("product_id = ? AND id = ?", productID, imageID).
+		First(&image).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ProductImage{}, ErrImageNotFound
+	}
+	return image, err
+}
+
+func (r *GormRepository) CreateImage(ctx context.Context, productID int, image *ProductImage) error {
+	image.ProductID = uint(productID)
+	err := r.db.WithContext(ctx).Create(image).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return ErrNotFound
+		}
+		return err
+	}
+
+	return nil
+}
+func (r *GormRepository) UpdateImage(ctx context.Context, productID int, image *ProductImage) error {
+	res := r.db.WithContext(ctx).
+		Model(&ProductImage{}).
+		Where("product_id = ? AND id = ?", productID, image.ID).
+		Updates(map[string]any{
+			"url":      image.URL,
+			"alt":      image.Alt,
+			"position": image.Position,
+		})
+
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrImageNotFound
+	}
+	return nil
+}
+
+func (r *GormRepository) DeleteImage(ctx context.Context, productID int, imageID int) error {
+	res := r.db.WithContext(ctx).
+		Where("product_id = ? AND id = ?", productID, imageID).
+		Delete(&ProductImage{})
+
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrImageNotFound
+	}
+	return nil
+
 }
