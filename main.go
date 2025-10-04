@@ -28,7 +28,7 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	db, err := gorm.Open(postgres.Open(cfg.DSN), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(cfg.DSN), &gorm.Config{TranslateError: true})
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v\n", err)
 	}
@@ -46,7 +46,7 @@ func main() {
 		}
 	}()
 
-	err = db.AutoMigrate(&category.Category{}, &product.Product{}, &user.User{}, &cart.Cart{}, &cart.CartItem{})
+	err = db.AutoMigrate(&category.Category{}, &product.Product{}, &product.ProductImage{}, &user.User{}, &cart.Cart{}, &cart.CartItem{})
 	if err != nil {
 		log.Fatalf("Migration error: %v\n", err)
 	}
@@ -75,6 +75,11 @@ func main() {
 	mux.Handle("POST /products", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.CreateProduct))))
 	mux.Handle("PUT /products/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.UpdateProduct))))
 	mux.Handle("DELETE /products/{id}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.DeleteProduct))))
+
+	mux.HandleFunc("GET /products/{id}/images", productHandler.GetImages)
+	mux.Handle("POST /products/{id}/images", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.CreateImage))))
+	mux.Handle("PUT /products/{id}/images/{imageID}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.UpdateImage))))
+	mux.Handle("DELETE /products/{id}/images/{imageID}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.DeleteImage))))
 
 	mux.HandleFunc("GET /categories", categoryHandler.GetCategories)
 	mux.HandleFunc("GET /categories/{id}", categoryHandler.GetCategoryByID)
