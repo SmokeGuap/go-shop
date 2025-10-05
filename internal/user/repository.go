@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"go-shop/internal/auth"
+
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
@@ -56,4 +58,16 @@ func (r *GormRepository) GetByEmail(ctx context.Context, email string) (User, er
 		return User{}, ErrNotFound
 	}
 	return u, err
+}
+
+func (r *GormRepository) GetState(ctx context.Context, id uint) (auth.UserState, error) {
+	var u User
+	err := r.db.WithContext(ctx).First(&u, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return auth.UserState{}, nil
+	}
+	if err != nil {
+		return auth.UserState{}, err
+	}
+	return auth.UserState{Role: u.Role, IsActive: u.IsActive}, nil
 }

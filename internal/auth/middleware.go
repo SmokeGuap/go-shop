@@ -17,12 +17,22 @@ func ClaimsFromContext(ctx context.Context) (TokenClaims, bool) {
 	return tc, ok
 }
 
-type Middleware struct {
-	tokens *TokenManager
+type UserState struct {
+	Role     string
+	IsActive bool
 }
 
-func NewMiddleware(tokens *TokenManager) *Middleware {
-	return &Middleware{tokens: tokens}
+type UserStateProvider interface {
+	GetState(ctx context.Context, userID uint) (UserState, error)
+}
+
+type Middleware struct {
+	tokens *TokenManager
+	users  UserStateProvider
+}
+
+func NewMiddleware(tokens *TokenManager, users UserStateProvider) *Middleware {
+	return &Middleware{tokens: tokens, users: users}
 }
 
 func (m *Middleware) RequireAuth(next http.Handler) http.Handler {
@@ -38,6 +48,17 @@ func (m *Middleware) RequireAuth(next http.Handler) http.Handler {
 			writeUnauthorized(w)
 			return
 		}
+
+		state, err := m.users.GetState(r.Context(), tokenClaims.UserID)
+		if err != nil {
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+		if state.Role == "" || !state.IsActive {
+			writeUnauthorized(w)
+			return
+		}
+		tokenClaims.Role = state.Role
 
 		ctx := WithClaims(r.Context(), tokenClaims)
 		next.ServeHTTP(w, r.WithContext(ctx))

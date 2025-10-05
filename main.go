@@ -63,11 +63,11 @@ func main() {
 	categoryRepo := category.NewGormRepository(db)
 	categoryHandler := category.NewCategoryHandler(categoryRepo)
 
+	userRepo := user.NewGormRepository(db)
 	tokens := auth.NewTokenManager(cfg.JwtSecret, cfg.JwtExpiration)
-	authMiddleware := auth.NewMiddleware(tokens)
+	authMiddleware := auth.NewMiddleware(tokens, userRepo)
 	adminOnly := authMiddleware.RequireRole(user.RoleAdmin)
 
-	userRepo := user.NewGormRepository(db)
 	userService := user.NewService(userRepo, tokens)
 	userHandler := user.NewHandler(userService)
 
