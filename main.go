@@ -16,6 +16,7 @@ import (
 	"go-shop/internal/category"
 	"go-shop/internal/config"
 	"go-shop/internal/product"
+	"go-shop/internal/storage"
 	"go-shop/internal/user"
 
 	"gorm.io/driver/postgres"
@@ -51,8 +52,13 @@ func main() {
 		log.Fatalf("Migration error: %v\n", err)
 	}
 
+	files, err := storage.NewFileStorage(cfg.UploadDir)
+	if err != nil {
+		log.Fatalf("Failed to init file storage: %v\n", err)
+	}
+
 	productRepo := product.NewGormRepository(db)
-	productHandler := product.NewProductHandler(productRepo)
+	productHandler := product.NewProductHandler(productRepo, files)
 
 	categoryRepo := category.NewGormRepository(db)
 	categoryHandler := category.NewCategoryHandler(categoryRepo)
@@ -78,6 +84,7 @@ func main() {
 
 	mux.HandleFunc("GET /products/{id}/images", productHandler.GetImages)
 	mux.Handle("POST /products/{id}/images", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.CreateImage))))
+	mux.Handle("POST /products/{id}/images/upload", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.UploadImage))))
 	mux.Handle("PUT /products/{id}/images/{imageID}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.UpdateImage))))
 	mux.Handle("DELETE /products/{id}/images/{imageID}", authMiddleware.RequireAuth(adminOnly(http.HandlerFunc(productHandler.DeleteImage))))
 
@@ -97,6 +104,9 @@ func main() {
 	mux.Handle("PUT /cart/items/{id}", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.UpdateItem)))
 	mux.Handle("DELETE /cart/items/{id}", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.RemoveItem)))
 	mux.Handle("DELETE /cart", authMiddleware.RequireAuth(http.HandlerFunc(cartHandler.DeleteCart)))
+
+	mux.Handle("GET "+storage.URLPrefix+"/", http.StripPrefix(storage.URLPrefix,
+		http.FileServer(http.Dir(cfg.UploadDir))))
 
 	serverCtx, cancelServerCtx := context.WithCancel(context.Background())
 	defer cancelServerCtx()

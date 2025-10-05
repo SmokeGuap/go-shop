@@ -14,8 +14,9 @@ import (
 )
 
 type Config struct {
-	DSN  string
-	Addr string
+	DSN       string
+	Addr      string
+	UploadDir string
 
 	ReadHeaderTimeout time.Duration
 	ReadTimeout       time.Duration
@@ -69,8 +70,9 @@ func Load() (Config, error) {
 	}
 
 	return Config{
-		DSN:  dsn,
-		Addr: envOrDefault("ADDR", ":8080"),
+		DSN:       dsn,
+		Addr:      envOrDefault("ADDR", ":8080"),
+		UploadDir: envOrDefault("UPLOAD_DIR", "uploads"),
 
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
