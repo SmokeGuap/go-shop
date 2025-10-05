@@ -63,7 +63,11 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	jwtSecret := envOrDefault("JWT_SECRET", "jwt_long_secret")
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if jwtSecret == "" {
+		return Config{}, errors.New("JWT_SECRET is required")
+	}
+
 	jwtExpiration, err := envDurationOrDefault("JWT_EXPIRATION", 24*time.Hour)
 	if err != nil {
 		return Config{}, err
