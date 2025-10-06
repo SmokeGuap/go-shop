@@ -7,7 +7,10 @@ import (
 	"gorm.io/gorm"
 )
 
-var ErrNotFound = errors.New("Category not found")
+var (
+	ErrNotFound = errors.New("Category not found")
+	ErrInUse    = errors.New("category is in use")
+)
 
 type Repository interface {
 	GetAll(ctx context.Context) ([]Category, error)
@@ -56,6 +59,9 @@ func (r *GormRepository) Update(ctx context.Context, p *Category) error {
 func (r *GormRepository) Delete(ctx context.Context, id int) error {
 	res := r.db.WithContext(ctx).Unscoped().Delete(&Category{}, id)
 	if res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrForeignKeyViolated) {
+			return ErrInUse
+		}
 		return res.Error
 	}
 	if res.RowsAffected == 0 {

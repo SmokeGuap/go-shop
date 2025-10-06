@@ -116,11 +116,14 @@ func (h *CategoryHandler) DeleteCategory(w http.ResponseWriter, r *http.Request)
 	}
 
 	if err := h.repo.Delete(r.Context(), id); err != nil {
-		if errors.Is(err, ErrNotFound) {
+		switch {
+		case errors.Is(err, ErrNotFound):
 			http.Error(w, "Category not found", http.StatusNotFound)
-			return
+		case errors.Is(err, ErrInUse):
+			http.Error(w, "Category is in use", http.StatusConflict)
+		default:
+			http.Error(w, "Failed to delete Category", http.StatusInternalServerError)
 		}
-		http.Error(w, "Failed to delete Category", http.StatusInternalServerError)
 		return
 	}
 

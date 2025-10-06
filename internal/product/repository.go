@@ -10,6 +10,7 @@ import (
 var (
 	ErrNotFound      = errors.New("product not found")
 	ErrImageNotFound = errors.New("product image not found")
+	ErrInUse         = errors.New("product is in use")
 )
 
 type Repository interface {
@@ -84,6 +85,9 @@ func (r *GormRepository) Update(ctx context.Context, p *Product) error {
 func (r *GormRepository) Delete(ctx context.Context, id int) error {
 	res := r.db.WithContext(ctx).Unscoped().Delete(&Product{}, id)
 	if res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrForeignKeyViolated) {
+			return ErrInUse
+		}
 		return res.Error
 	}
 	if res.RowsAffected == 0 {

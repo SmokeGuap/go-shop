@@ -32,6 +32,7 @@ func (r *GormRepository) GetByUserID(ctx context.Context, userID uint) (Cart, er
 	var c Cart
 	err := r.db.WithContext(ctx).
 		Preload("Items.Product").
+		Preload("Items.Product.Category").
 		Preload("Items.Product.Images", func(db *gorm.DB) *gorm.DB {
 			return db.Order("position asc, id asc")
 		}).
@@ -78,7 +79,7 @@ func (r *GormRepository) Delete(ctx context.Context, userID uint) error {
 			}
 			return err
 		}
-		if err := tx.Where("cart_id = ?", c.ID).Delete(&CartItem{}).Error; err != nil {
+		if err := tx.Unscoped().Where("cart_id = ?", c.ID).Delete(&CartItem{}).Error; err != nil {
 			return err
 		}
 		return tx.Unscoped().Delete(&c).Error

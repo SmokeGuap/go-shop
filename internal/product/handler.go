@@ -124,11 +124,14 @@ func (h *ProductHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.repo.Delete(r.Context(), id); err != nil {
-		if errors.Is(err, ErrNotFound) {
+		switch {
+		case errors.Is(err, ErrNotFound):
 			http.Error(w, "Product not found", http.StatusNotFound)
-			return
+		case errors.Is(err, ErrInUse):
+			http.Error(w, "Product is in use", http.StatusConflict)
+		default:
+			http.Error(w, "Failed to delete product", http.StatusInternalServerError)
 		}
-		http.Error(w, "Failed to delete product", http.StatusInternalServerError)
 		return
 	}
 
@@ -193,12 +196,6 @@ func (h *ProductHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
-		return
-	}
-
-	raw := strings.TrimSpace(r.FormValue("position"))
-	if raw == "" {
-		http.Error(w, "Invalid position", http.StatusBadRequest)
 		return
 	}
 
