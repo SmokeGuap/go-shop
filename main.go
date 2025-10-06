@@ -24,37 +24,43 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatalf("application error: %v", err)
+	}
+}
+
+func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("Failed to load config: %v", err)
+		return fmt.Errorf("failed to load config: %w", err)
 	}
 
 	db, err := gorm.Open(postgres.Open(cfg.DSN), &gorm.Config{TranslateError: true})
 	if err != nil {
-		log.Fatalf("Failed to connect to database: %v\n", err)
+		return fmt.Errorf("failed to connect to database: %w", err)
 	}
-	fmt.Println("Connected to PostgreSQL")
+	log.Println("Connected to PostgreSQL")
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		log.Fatalf("Failed to get sql.DB: %v\n", err)
+		return fmt.Errorf("failed to get sql.DB: %w", err)
 	}
 	defer func() {
 		if err := sqlDB.Close(); err != nil {
-			log.Printf("Error closing database: %v\n", err)
+			log.Printf("Error closing database: %v", err)
 		} else {
-			fmt.Println("Database connection closed")
+			log.Println("Database connection closed")
 		}
 	}()
 
 	err = db.AutoMigrate(&category.Category{}, &product.Product{}, &product.ProductImage{}, &user.User{}, &cart.Cart{}, &cart.CartItem{})
 	if err != nil {
-		log.Fatalf("Migration error: %v\n", err)
+		return fmt.Errorf("migration error: %w", err)
 	}
 
 	files, err := storage.NewFileStorage(cfg.UploadDir)
 	if err != nil {
-		log.Fatalf("Failed to init file storage: %v\n", err)
+		return fmt.Errorf("failed to init file storage: %w", err)
 	}
 
 	productRepo := product.NewGormRepository(db)
@@ -127,23 +133,29 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	serverErr := make(chan error, 1)
 	go func() {
-		fmt.Printf("Server started on %s...\n", ":8080")
+		log.Printf("Server started on %s...", cfg.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("Server listen error: %v\n", err)
+			serverErr <- err
 		}
 	}()
 
-	<-ctx.Done()
-	fmt.Println("\nShutting down server gracefully...")
+	select {
+	case err := <-serverErr:
+		return fmt.Errorf("server listen error: %w", err)
+	case <-ctx.Done():
+		log.Println("Shutting down server gracefully...")
+	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("Server forced to shutdown: %v\n", err)
 		cancelServerCtx()
+		return fmt.Errorf("server forced to shutdown: %w", err)
 	}
 
-	fmt.Println("Server exited properly")
+	log.Println("Server exited properly")
+	return nil
 }
