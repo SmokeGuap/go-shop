@@ -46,42 +46,19 @@ func (s *Service) Create(ctx context.Context, userID uint) (CartResponse, bool, 
 }
 
 func (s *Service) AddItem(ctx context.Context, userID uint, input AddItemRequest) (CartResponse, error) {
-	p, err := s.products.GetByID(ctx, int(input.ProductID))
-	if err != nil {
+	if _, err := s.products.GetByID(ctx, int(input.ProductID)); err != nil {
 		if errors.Is(err, product.ErrNotFound) {
 			return CartResponse{}, ErrProductNotFound
 		}
 		return CartResponse{}, err
 	}
+
 	c, _, err := s.getOrCreate(ctx, userID)
 	if err != nil {
 		return CartResponse{}, err
 	}
 
-	for i := range c.Items {
-		if c.Items[i].ProductID == input.ProductID {
-			count := c.Items[i].Count + input.Count
-			if p.Count < count {
-				return CartResponse{}, ErrInsufficientStock
-			}
-			c.Items[i].Count = count
-			if err := s.repo.SaveItem(ctx, &c.Items[i]); err != nil {
-				return CartResponse{}, err
-			}
-			return s.Get(ctx, userID)
-		}
-	}
-
-	if p.Count < input.Count {
-		return CartResponse{}, ErrInsufficientStock
-	}
-
-	item := CartItem{
-		CartID:    c.ID,
-		ProductID: input.ProductID,
-		Count:     input.Count,
-	}
-	if err := s.repo.SaveItem(ctx, &item); err != nil {
+	if err := s.repo.AddItem(ctx, c.ID, input.ProductID, input.Count); err != nil {
 		return CartResponse{}, err
 	}
 	return s.Get(ctx, userID)
@@ -96,23 +73,10 @@ func (s *Service) UpdateItem(ctx context.Context, userID uint, itemID uint, coun
 		return CartResponse{}, err
 	}
 
-	for i := range c.Items {
-		if c.Items[i].ID != itemID {
-			continue
-		}
-		if c.Items[i].Product == nil {
-			return CartResponse{}, ErrProductNotFound
-		}
-		if c.Items[i].Product.Count < count {
-			return CartResponse{}, ErrInsufficientStock
-		}
-		c.Items[i].Count = count
-		if err := s.repo.SaveItem(ctx, &c.Items[i]); err != nil {
-			return CartResponse{}, err
-		}
-		return s.Get(ctx, userID)
+	if err := s.repo.SetItemCount(ctx, c.ID, itemID, count); err != nil {
+		return CartResponse{}, err
 	}
-	return CartResponse{}, ErrItemNotFound
+	return s.Get(ctx, userID)
 }
 
 func (s *Service) RemoveItem(ctx context.Context, userID uint, itemID uint) (CartResponse, error) {
@@ -145,10 +109,11 @@ func (s *Service) getOrCreate(ctx context.Context, userID uint) (Cart, bool, err
 
 	c = Cart{UserID: userID}
 	if err := s.repo.Create(ctx, &c); err != nil {
-		if c, err := s.repo.GetByUserID(ctx, userID); err == nil {
-			return c, false, nil
+		existing, getErr := s.repo.GetByUserID(ctx, userID)
+		if getErr == nil {
+			return existing, false, nil
 		}
-		return Cart{}, false, err
+		return Cart{}, false, getErr
 	}
 	return c, true, nil
 }

@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 
+	"go-shop/internal/product"
+
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -16,6 +19,8 @@ type Repository interface {
 	GetByUserID(ctx context.Context, userID uint) (Cart, error)
 	Create(ctx context.Context, c *Cart) error
 	SaveItem(ctx context.Context, item *CartItem) error
+	AddItem(ctx context.Context, cartID uint, productID uint, count int) error
+	SetItemCount(ctx context.Context, cartID uint, itemID uint, count int) error
 	DeleteItem(ctx context.Context, cartID uint, itemID uint) error
 	Delete(ctx context.Context, userID uint) error
 }
@@ -52,8 +57,86 @@ func (r *GormRepository) Create(ctx context.Context, c *Cart) error {
 }
 
 func (r *GormRepository) SaveItem(ctx context.Context, item *CartItem) error {
-	item.Product = nil
-	return r.db.WithContext(ctx).Save(item).Error
+	return r.db.WithContext(ctx).Omit("Product").Save(item).Error
+}
+
+func (r *GormRepository) AddItem(ctx context.Context, cartID uint, productID uint, count int) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var p product.Product
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("count").
+			Where("id = ?", productID).
+			First(&p).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrProductNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		var item CartItem
+		err = tx.Where("cart_id = ? AND product_id = ?", cartID, productID).First(&item).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		desired := count
+		if err == nil {
+			desired = item.Count + count
+		}
+		if p.Count < desired {
+			return ErrInsufficientStock
+		}
+
+		if err == nil {
+			res := tx.Model(&CartItem{}).Where("id = ?", item.ID).Update("count", desired)
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 0 {
+				return ErrItemNotFound
+			}
+			return nil
+		}
+		return tx.Create(&CartItem{CartID: cartID, ProductID: productID, Count: desired}).Error
+	})
+}
+
+func (r *GormRepository) SetItemCount(ctx context.Context, cartID uint, itemID uint, count int) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var item CartItem
+		err := tx.Where("cart_id = ? AND id = ?", cartID, itemID).First(&item).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrItemNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		var p product.Product
+		err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("count").
+			Where("id = ?", item.ProductID).
+			First(&p).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrProductNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if p.Count < count {
+			return ErrInsufficientStock
+		}
+
+		res := tx.Model(&CartItem{}).Where("id = ?", item.ID).Update("count", count)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrItemNotFound
+		}
+		return nil
+	})
 }
 
 func (r *GormRepository) DeleteItem(ctx context.Context, cartID uint, itemID uint) error {
