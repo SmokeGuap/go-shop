@@ -15,16 +15,16 @@ import (
 
 const maxUploadBytes int64 = 10 << 20
 
-type ProductHandler struct {
+type Handler struct {
 	repo  Repository
 	files *storage.FileStorage
 }
 
-func NewProductHandler(repo Repository, files *storage.FileStorage) *ProductHandler {
-	return &ProductHandler{repo: repo, files: files}
+func NewHandler(repo Repository, files *storage.FileStorage) *Handler {
+	return &Handler{repo: repo, files: files}
 }
 
-func (h *ProductHandler) GetProducts(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetProducts(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	products, err := h.repo.GetAll(r.Context())
 	if err != nil {
@@ -34,7 +34,7 @@ func (h *ProductHandler) GetProducts(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewProductsResponse(products))
 }
 
-func (h *ProductHandler) GetProductByID(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetProductByID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
@@ -56,7 +56,7 @@ func (h *ProductHandler) GetProductByID(w http.ResponseWriter, r *http.Request) 
 
 }
 
-func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	var input CreateProductRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -78,7 +78,7 @@ func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewProductResponse(product))
 }
 
-func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
@@ -116,7 +116,7 @@ func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewProductResponse(product))
 }
 
-func (h *ProductHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
@@ -138,7 +138,7 @@ func (h *ProductHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *ProductHandler) GetImages(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetImages(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
@@ -159,7 +159,7 @@ func (h *ProductHandler) GetImages(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewImagesResponse(product.Images))
 }
 
-func (h *ProductHandler) CreateImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
@@ -192,7 +192,7 @@ func (h *ProductHandler) CreateImage(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewImageResponse(image))
 }
 
-func (h *ProductHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
@@ -290,7 +290,7 @@ func (h *ProductHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewImageResponse(image))
 }
 
-func (h *ProductHandler) UpdateImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
@@ -349,7 +349,7 @@ func (h *ProductHandler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(NewImageResponse(saved))
 }
 
-func (h *ProductHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)

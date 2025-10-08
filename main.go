@@ -64,10 +64,10 @@ func run() error {
 	}
 
 	productRepo := product.NewGormRepository(db)
-	productHandler := product.NewProductHandler(productRepo, files)
+	productHandler := product.NewHandler(productRepo, files)
 
 	categoryRepo := category.NewGormRepository(db)
-	categoryHandler := category.NewCategoryHandler(categoryRepo)
+	categoryHandler := category.NewHandler(categoryRepo)
 
 	userRepo := user.NewGormRepository(db)
 	tokens := auth.NewTokenManager(cfg.JwtSecret, cfg.JwtExpiration)
