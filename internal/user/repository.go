@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	ErrNotFound   = errors.New("User not found")
-	ErrEmailTaken = errors.New("Email already taken")
+	ErrNotFound   = errors.New("user not found")
+	ErrEmailTaken = errors.New("email already taken")
 )
 
 type Repository interface {

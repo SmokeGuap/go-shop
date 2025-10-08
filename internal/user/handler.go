@@ -22,7 +22,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var input RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -33,10 +33,10 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	response, err := h.service.Register(r.Context(), input)
 	if err != nil {
 		if errors.Is(err, ErrEmailTaken) {
-			http.Error(w, "Email already taken", http.StatusConflict)
+			helpers.WriteError(w, http.StatusConflict, "email already taken")
 			return
 		}
-		http.Error(w, "Failed to register user", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -49,7 +49,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 
 	var input LoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -60,10 +60,10 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	response, err := h.service.Login(r.Context(), input)
 	if err != nil {
 		if errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrNotFound) {
-			http.Error(w, "Invalid email or password", http.StatusUnauthorized)
+			helpers.WriteError(w, http.StatusUnauthorized, "invalid email or password")
 			return
 		}
-		http.Error(w, "Failed to login", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -75,7 +75,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 
 	tokenClaims, ok := auth.ClaimsFromContext(r.Context())
 	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		helpers.WriteError(w, http.StatusUnauthorized, helpers.MsgUnauthorized)
 		return
 	}
 
@@ -83,10 +83,10 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	response, err := h.service.GetByID(r.Context(), userID)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "User not found", http.StatusUnauthorized)
+			helpers.WriteError(w, http.StatusUnauthorized, "user not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 

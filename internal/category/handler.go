@@ -8,50 +8,50 @@ import (
 	"go-shop/internal/helpers"
 )
 
-type CategoryHandler struct {
+type Handler struct {
 	repo Repository
 }
 
-func NewCategoryHandler(repo Repository) *CategoryHandler {
-	return &CategoryHandler{repo: repo}
+func NewHandler(repo Repository) *Handler {
+	return &Handler{repo: repo}
 }
 
-func (h *CategoryHandler) GetCategories(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetCategories(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	categories, err := h.repo.GetAll(r.Context())
 	if err != nil {
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 	json.NewEncoder(w).Encode(NewCategoriesResponse(categories))
 }
 
-func (h *CategoryHandler) GetCategoryByID(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetCategoryByID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid category ID")
 		return
 	}
 
 	category, err := h.repo.GetByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Category not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "category not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
 	json.NewEncoder(w).Encode(NewCategoryResponse(category))
 }
 
-func (h *CategoryHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	var input CreateCategoryRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 
@@ -62,7 +62,7 @@ func (h *CategoryHandler) CreateCategory(w http.ResponseWriter, r *http.Request)
 
 	category := input.ToModel()
 	if err := h.repo.Create(r.Context(), &category); err != nil {
-		http.Error(w, "Failed to create Category", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -70,17 +70,17 @@ func (h *CategoryHandler) CreateCategory(w http.ResponseWriter, r *http.Request)
 	json.NewEncoder(w).Encode(NewCategoryResponse(category))
 }
 
-func (h *CategoryHandler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid category ID")
 		return
 	}
 
 	var input UpdateCategoryRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 
@@ -92,37 +92,37 @@ func (h *CategoryHandler) UpdateCategory(w http.ResponseWriter, r *http.Request)
 	category, err := h.repo.GetByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Category not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "category not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
 	input.Apply(&category)
 	if err := h.repo.Update(r.Context(), &category); err != nil {
-		http.Error(w, "Failed to update Category", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
 	json.NewEncoder(w).Encode(NewCategoryResponse(category))
 }
 
-func (h *CategoryHandler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid Category ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid category ID")
 		return
 	}
 
 	if err := h.repo.Delete(r.Context(), id); err != nil {
 		switch {
 		case errors.Is(err, ErrNotFound):
-			http.Error(w, "Category not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "category not found")
 		case errors.Is(err, ErrInUse):
-			http.Error(w, "Category is in use", http.StatusConflict)
+			helpers.WriteError(w, http.StatusConflict, "category is in use")
 		default:
-			http.Error(w, "Failed to delete Category", http.StatusInternalServerError)
+			helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		}
 		return
 	}

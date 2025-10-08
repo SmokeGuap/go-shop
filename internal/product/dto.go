@@ -43,15 +43,15 @@ type UpdateProductRequest struct {
 }
 
 type ProductResponse struct {
-	ID         uint                      `json:"id"`
-	Name       string                    `json:"name"`
-	Price      int64                     `json:"price"`
-	Count      int                       `json:"count"`
-	CategoryID uint                      `json:"category_id"`
-	Category   category.CategoryResponse `json:"category,omitempty"`
-	Images     []ImageResponse           `json:"images"`
-	CreatedAt  time.Time                 `json:"created_at"`
-	UpdatedAt  time.Time                 `json:"updated_at"`
+	ID         uint                       `json:"id"`
+	Name       string                     `json:"name"`
+	Price      int64                      `json:"price"`
+	Count      int                        `json:"count"`
+	CategoryID uint                       `json:"category_id"`
+	Category   *category.CategoryResponse `json:"category,omitempty"`
+	Images     []ImageResponse            `json:"images"`
+	CreatedAt  time.Time                  `json:"created_at"`
+	UpdatedAt  time.Time                  `json:"updated_at"`
 }
 
 func (i CreateImageRequest) ToModel() ProductImage {
@@ -125,13 +125,19 @@ func (r UpdateProductRequest) Apply(p *Product) {
 }
 
 func NewProductResponse(p Product) ProductResponse {
+	var cat *category.CategoryResponse
+	if p.Category != nil {
+		c := category.NewCategoryResponse(*p.Category)
+		cat = &c
+	}
+
 	return ProductResponse{
 		ID:         p.ID,
 		Name:       p.Name,
 		Price:      p.Price,
 		Count:      p.Count,
 		CategoryID: p.CategoryID,
-		Category:   category.NewCategoryResponse(*p.Category),
+		Category:   cat,
 		Images:     NewImagesResponse(p.Images),
 		CreatedAt:  p.CreatedAt,
 		UpdatedAt:  p.UpdatedAt,

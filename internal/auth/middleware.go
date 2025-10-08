@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strings"
+
+	"go-shop/internal/helpers"
 )
 
 type claimsKey struct{}
@@ -51,7 +53,7 @@ func (m *Middleware) RequireAuth(next http.Handler) http.Handler {
 
 		state, err := m.users.GetState(r.Context(), tokenClaims.UserID)
 		if err != nil {
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 			return
 		}
 		if state.Role == "" || !state.IsActive {
@@ -76,8 +78,7 @@ func (m *Middleware) RequireRole(role string) func(http.Handler) http.Handler {
 
 			currentRole := tokenClaims.Role
 			if currentRole != role {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusForbidden)
+				helpers.WriteError(w, http.StatusForbidden, helpers.MsgForbidden)
 				return
 			}
 
@@ -88,5 +89,5 @@ func (m *Middleware) RequireRole(role string) func(http.Handler) http.Handler {
 
 func writeUnauthorized(w http.ResponseWriter) {
 	w.Header().Set("WWW-Authenticate", `Bearer realm="go-shop"`)
-	w.WriteHeader(http.StatusUnauthorized)
+	helpers.WriteError(w, http.StatusUnauthorized, helpers.MsgUnauthorized)
 }

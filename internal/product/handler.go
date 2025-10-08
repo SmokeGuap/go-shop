@@ -28,7 +28,7 @@ func (h *Handler) GetProducts(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	products, err := h.repo.GetAll(r.Context())
 	if err != nil {
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 	json.NewEncoder(w).Encode(NewProductsResponse(products))
@@ -38,17 +38,17 @@ func (h *Handler) GetProductByID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	product, err := h.repo.GetByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -60,7 +60,7 @@ func (h *Handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	var input CreateProductRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -70,7 +70,7 @@ func (h *Handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 
 	product := input.ToModel()
 	if err := h.repo.Create(r.Context(), &product); err != nil {
-		http.Error(w, "Failed to create product", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -82,13 +82,13 @@ func (h *Handler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	var input UpdateProductRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 
@@ -100,16 +100,16 @@ func (h *Handler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	product, err := h.repo.GetByID(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
 	input.Apply(&product)
 	if err := h.repo.Update(r.Context(), &product); err != nil {
-		http.Error(w, "Failed to update product", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -119,18 +119,18 @@ func (h *Handler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	id, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	if err := h.repo.Delete(r.Context(), id); err != nil {
 		switch {
 		case errors.Is(err, ErrNotFound):
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 		case errors.Is(err, ErrInUse):
-			http.Error(w, "Product is in use", http.StatusConflict)
+			helpers.WriteError(w, http.StatusConflict, "product is in use")
 		default:
-			http.Error(w, "Failed to delete product", http.StatusInternalServerError)
+			helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		}
 		return
 	}
@@ -142,17 +142,17 @@ func (h *Handler) GetImages(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	product, err := h.repo.GetByID(r.Context(), productID)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -163,13 +163,13 @@ func (h *Handler) CreateImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	var input CreateImageRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -181,9 +181,9 @@ func (h *Handler) CreateImage(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.CreateImage(r.Context(), productID, &image); err != nil {
 		switch {
 		case errors.Is(err, ErrNotFound):
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 		default:
-			http.Error(w, "Failed to create image", http.StatusInternalServerError)
+			helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		}
 		return
 	}
@@ -195,16 +195,16 @@ func (h *Handler) CreateImage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 
 	if _, err := h.repo.GetByID(r.Context(), productID); err != nil {
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -212,10 +212,10 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
-			http.Error(w, "File too large", http.StatusRequestEntityTooLarge)
+			helpers.WriteError(w, http.StatusRequestEntityTooLarge, "file too large")
 			return
 		}
-		http.Error(w, "Invalid multipart form", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid multipart form")
 		return
 	}
 	defer func() {
@@ -226,24 +226,24 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		http.Error(w, "File is required", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "file is required")
 		return
 	}
 	defer file.Close()
 	if header.Size == 0 {
-		http.Error(w, "File is empty", http.StatusUnprocessableEntity)
+		helpers.WriteError(w, http.StatusUnprocessableEntity, "file is empty")
 		return
 	}
 
 	head := make([]byte, 512)
 	n, err := file.Read(head)
 	if err != nil && !errors.Is(err, io.EOF) {
-		http.Error(w, "Failed to read file", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "failed to read file")
 		return
 	}
 	contentType := http.DetectContentType(head[:n])
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		http.Error(w, "Failed to read file", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -265,10 +265,10 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	url, err := h.files.Save(file, contentType)
 	if err != nil {
 		if errors.Is(err, storage.ErrUnsupportedType) {
-			http.Error(w, "Unsupported image type", http.StatusUnsupportedMediaType)
+			helpers.WriteError(w, http.StatusUnsupportedMediaType, "unsupported image type")
 			return
 		}
-		http.Error(w, "Failed to save file", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -278,10 +278,10 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 			log.Printf("remove uploaded file after failed insert: %v", err)
 		}
 		if errors.Is(err, ErrNotFound) {
-			http.Error(w, "Product not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, "Failed to create image", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -294,18 +294,18 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 	imageID, err := helpers.ParsePath(r, "imageID")
 	if err != nil {
-		http.Error(w, "Invalid image ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid image ID")
 		return
 	}
 
 	var input UpdateImageRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -316,10 +316,10 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 	image, err := h.repo.GetImage(r.Context(), productID, imageID)
 	if err != nil {
 		if errors.Is(err, ErrImageNotFound) {
-			http.Error(w, "Image not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "image not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -328,9 +328,9 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.UpdateImage(r.Context(), productID, &image); err != nil {
 		switch {
 		case errors.Is(err, ErrImageNotFound):
-			http.Error(w, "Image not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "image not found")
 		default:
-			http.Error(w, "Failed to update image", http.StatusInternalServerError)
+			helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		}
 		return
 	}
@@ -342,7 +342,7 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 
 	saved, err := h.repo.GetImage(r.Context(), productID, imageID)
 	if err != nil {
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
@@ -352,31 +352,31 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	productID, err := helpers.ParsePath(r, "id")
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid product ID")
 		return
 	}
 	imageID, err := helpers.ParsePath(r, "imageID")
 	if err != nil {
-		http.Error(w, "Invalid image ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid image ID")
 		return
 	}
 
 	image, err := h.repo.GetImage(r.Context(), productID, imageID)
 	if err != nil {
 		if errors.Is(err, ErrImageNotFound) {
-			http.Error(w, "Image not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "image not found")
 			return
 		}
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 
 	if err := h.repo.DeleteImage(r.Context(), productID, imageID); err != nil {
 		if errors.Is(err, ErrImageNotFound) {
-			http.Error(w, "Image not found", http.StatusNotFound)
+			helpers.WriteError(w, http.StatusNotFound, "image not found")
 			return
 		}
-		http.Error(w, "Failed to delete image", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 		return
 	}
 	if err := h.files.Delete(image.URL); err != nil {

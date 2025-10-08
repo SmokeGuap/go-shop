@@ -63,7 +63,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 
 	var input AddItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -89,13 +89,13 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 
 	itemID, err := helpers.ParsePath(r, "id")
 	if err != nil || itemID <= 0 {
-		http.Error(w, "Invalid item ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid item ID")
 		return
 	}
 
 	var input UpdateItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, helpers.MsgInvalidJSON)
 		return
 	}
 	if errs := helpers.Validate(&input); len(errs) > 0 {
@@ -121,7 +121,7 @@ func (h *Handler) RemoveItem(w http.ResponseWriter, r *http.Request) {
 
 	itemID, err := helpers.ParsePath(r, "id")
 	if err != nil || itemID <= 0 {
-		http.Error(w, "Invalid item ID", http.StatusBadRequest)
+		helpers.WriteError(w, http.StatusBadRequest, "invalid item ID")
 		return
 	}
 
@@ -149,7 +149,7 @@ func (h *Handler) DeleteCart(w http.ResponseWriter, r *http.Request) {
 func userIDFromContext(w http.ResponseWriter, r *http.Request) (uint, bool) {
 	claims, ok := auth.ClaimsFromContext(r.Context())
 	if !ok || claims.UserID == 0 {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		helpers.WriteError(w, http.StatusUnauthorized, helpers.MsgUnauthorized)
 		return 0, false
 	}
 	return claims.UserID, true
@@ -161,10 +161,10 @@ func writeServiceError(w http.ResponseWriter, err error) {
 		errors.Is(err, ErrItemNotFound),
 		errors.Is(err, ErrProductNotFound),
 		errors.Is(err, product.ErrNotFound):
-		http.Error(w, "Not found", http.StatusNotFound)
+		helpers.WriteError(w, http.StatusNotFound, helpers.MsgNotFound)
 	case errors.Is(err, ErrInsufficientStock):
-		http.Error(w, "Insufficient stock", http.StatusConflict)
+		helpers.WriteError(w, http.StatusConflict, "insufficient stock")
 	default:
-		http.Error(w, "Database error", http.StatusInternalServerError)
+		helpers.WriteError(w, http.StatusInternalServerError, helpers.MsgInternal)
 	}
 }

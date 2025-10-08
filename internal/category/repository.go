@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("Category not found")
+	ErrNotFound = errors.New("category not found")
 	ErrInUse    = errors.New("category is in use")
 )
 
