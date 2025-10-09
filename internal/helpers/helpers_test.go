@@ -60,18 +60,45 @@ func TestWriteValidationErrors(t *testing.T) {
 		t.Errorf("Content-Type = %q, want %q", got, "application/json")
 	}
 
-	var body struct {
-		Errors []FieldError `json:"errors"`
-	}
+	var body ErrorResponse
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response body: %v", err)
 	}
-	if len(body.Errors) != len(errs) {
-		t.Fatalf("errors count = %d, want %d", len(body.Errors), len(errs))
+	if body.Error.Message != MsgValidationFailed {
+		t.Errorf("message = %q, want %q", body.Error.Message, MsgValidationFailed)
+	}
+	if len(body.Error.Fields) != len(errs) {
+		t.Fatalf("errors count = %d, want %d", len(body.Error.Fields), len(errs))
 	}
 	for i := range errs {
-		if body.Errors[i] != errs[i] {
-			t.Errorf("errors[%d] = %+v, want %+v", i, body.Errors[i], errs[i])
+		if body.Error.Fields[i] != errs[i] {
+			t.Errorf("errors[%d] = %+v, want %+v", i, body.Error.Fields[i], errs[i])
 		}
+	}
+}
+
+func TestWriteError(t *testing.T) {
+	w := httptest.NewRecorder()
+	WriteError(w, http.StatusNotFound, "product not found")
+
+	res := w.Result()
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", res.StatusCode, http.StatusNotFound)
+	}
+	if got := res.Header.Get("Content-Type"); got != "application/json" {
+		t.Errorf("Content-Type = %q, want %q", got, "application/json")
+	}
+
+	var body ErrorResponse
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response body: %v", err)
+	}
+	if body.Error.Message != "product not found" {
+		t.Errorf("message = %q, want %q", body.Error.Message, "product not found")
+	}
+	if body.Error.Fields != nil {
+		t.Errorf("fields = %+v, want nil", body.Error.Fields)
 	}
 }

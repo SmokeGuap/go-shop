@@ -92,7 +92,7 @@ func stubCategory(id uint) *category.Category {
 	return &category.Category{Model: gorm.Model{ID: id}, Name: "Stub category"}
 }
 
-func TestProductHandler_GetProducts(t *testing.T) {
+func TestHandler_GetProducts(t *testing.T) {
 	tests := []struct {
 		name       string
 		stub       *stubRepository
@@ -132,7 +132,7 @@ func TestProductHandler_GetProducts(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewProductHandler(tt.stub, nil)
+			h := NewHandler(tt.stub, nil)
 
 			req := httptest.NewRequest(http.MethodGet, "/products", nil)
 			rec := httptest.NewRecorder()
@@ -146,7 +146,7 @@ func TestProductHandler_GetProducts(t *testing.T) {
 	}
 }
 
-func TestProductHandler_GetProductByID(t *testing.T) {
+func TestHandler_GetProductByID(t *testing.T) {
 	tests := []struct {
 		name       string
 		pathID     string
@@ -190,7 +190,7 @@ func TestProductHandler_GetProductByID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewProductHandler(tt.stub, nil)
+			h := NewHandler(tt.stub, nil)
 
 			req := httptest.NewRequest(http.MethodGet, "/products/"+tt.pathID, nil)
 			req.SetPathValue("id", tt.pathID)
@@ -205,7 +205,7 @@ func TestProductHandler_GetProductByID(t *testing.T) {
 	}
 }
 
-func TestProductHandler_CreateProduct(t *testing.T) {
+func TestHandler_CreateProduct(t *testing.T) {
 	tests := []struct {
 		name       string
 		body       string
@@ -244,7 +244,7 @@ func TestProductHandler_CreateProduct(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewProductHandler(tt.stub, nil)
+			h := NewHandler(tt.stub, nil)
 
 			req := httptest.NewRequest(http.MethodPost, "/products", bytes.NewBufferString(tt.body))
 			req.Header.Set("Content-Type", "application/json")
@@ -259,7 +259,7 @@ func TestProductHandler_CreateProduct(t *testing.T) {
 	}
 }
 
-func TestProductHandler_UpdateProduct(t *testing.T) {
+func TestHandler_UpdateProduct(t *testing.T) {
 	tests := []struct {
 		name       string
 		pathID     string
@@ -306,7 +306,7 @@ func TestProductHandler_UpdateProduct(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewProductHandler(tt.stub, nil)
+			h := NewHandler(tt.stub, nil)
 
 			req := httptest.NewRequest(http.MethodPut, "/products/"+tt.pathID, bytes.NewBufferString(tt.body))
 			req.SetPathValue("id", tt.pathID)

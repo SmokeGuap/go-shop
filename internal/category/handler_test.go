@@ -60,7 +60,7 @@ func testCategory(id uint) Category {
 	return Category{Model: gorm.Model{ID: id}, Name: "Electronics"}
 }
 
-func TestCategoryHandler_GetCategories(t *testing.T) {
+func TestHandler_GetCategories(t *testing.T) {
 	tests := []struct {
 		name       string
 		stub       *stubRepository
@@ -99,7 +99,7 @@ func TestCategoryHandler_GetCategories(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewCategoryHandler(tt.stub)
+			h := NewHandler(tt.stub)
 			req := httptest.NewRequest(http.MethodGet, "/categories", nil)
 			rec := httptest.NewRecorder()
 
@@ -122,7 +122,7 @@ func TestCategoryHandler_GetCategories(t *testing.T) {
 	}
 }
 
-func TestCategoryHandler_GetCategoryByID(t *testing.T) {
+func TestHandler_GetCategoryByID(t *testing.T) {
 	tests := []struct {
 		name       string
 		pathID     string
@@ -179,7 +179,7 @@ func TestCategoryHandler_GetCategoryByID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewCategoryHandler(tt.stub)
+			h := NewHandler(tt.stub)
 			req := httptest.NewRequest(http.MethodGet, "/categories/"+tt.pathID, nil)
 			req.SetPathValue("id", tt.pathID)
 			rec := httptest.NewRecorder()
@@ -202,7 +202,7 @@ func TestCategoryHandler_GetCategoryByID(t *testing.T) {
 	}
 }
 
-func TestCategoryHandler_CreateCategory(t *testing.T) {
+func TestHandler_CreateCategory(t *testing.T) {
 	validBody := `{"name":"Electronics"}`
 
 	tests := []struct {
@@ -248,7 +248,7 @@ func TestCategoryHandler_CreateCategory(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewCategoryHandler(tt.stub)
+			h := NewHandler(tt.stub)
 			req := httptest.NewRequest(http.MethodPost, "/categories", bytes.NewBufferString(tt.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -271,7 +271,7 @@ func TestCategoryHandler_CreateCategory(t *testing.T) {
 	}
 }
 
-func TestCategoryHandler_UpdateCategory(t *testing.T) {
+func TestHandler_UpdateCategory(t *testing.T) {
 	validBody := `{"name":"Updated Name"}`
 
 	tests := []struct {
@@ -359,7 +359,7 @@ func TestCategoryHandler_UpdateCategory(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewCategoryHandler(tt.stub)
+			h := NewHandler(tt.stub)
 			req := httptest.NewRequest(http.MethodPut, "/categories/"+tt.pathID, bytes.NewBufferString(tt.body))
 			req.SetPathValue("id", tt.pathID)
 			req.Header.Set("Content-Type", "application/json")
@@ -383,7 +383,7 @@ func TestCategoryHandler_UpdateCategory(t *testing.T) {
 	}
 }
 
-func TestCategoryHandler_DeleteCategory(t *testing.T) {
+func TestHandler_DeleteCategory(t *testing.T) {
 	tests := []struct {
 		name       string
 		pathID     string
@@ -426,7 +426,7 @@ func TestCategoryHandler_DeleteCategory(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewCategoryHandler(tt.stub)
+			h := NewHandler(tt.stub)
 			req := httptest.NewRequest(http.MethodDelete, "/categories/"+tt.pathID, nil)
 			req.SetPathValue("id", tt.pathID)
 			rec := httptest.NewRecorder()
