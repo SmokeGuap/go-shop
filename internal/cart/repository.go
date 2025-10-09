@@ -18,7 +18,6 @@ var (
 type Repository interface {
 	GetByUserID(ctx context.Context, userID uint) (Cart, error)
 	Create(ctx context.Context, c *Cart) error
-	SaveItem(ctx context.Context, item *CartItem) error
 	AddItem(ctx context.Context, cartID uint, productID uint, count int) error
 	SetItemCount(ctx context.Context, cartID uint, itemID uint, count int) error
 	DeleteItem(ctx context.Context, cartID uint, itemID uint) error
@@ -54,10 +53,6 @@ func (r *GormRepository) GetByUserID(ctx context.Context, userID uint) (Cart, er
 
 func (r *GormRepository) Create(ctx context.Context, c *Cart) error {
 	return r.db.WithContext(ctx).Create(c).Error
-}
-
-func (r *GormRepository) SaveItem(ctx context.Context, item *CartItem) error {
-	return r.db.WithContext(ctx).Omit("Product").Save(item).Error
 }
 
 func (r *GormRepository) AddItem(ctx context.Context, cartID uint, productID uint, count int) error {

@@ -20,7 +20,6 @@ import (
 type stubRepository struct {
 	getByUserIDFunc  func(ctx context.Context, userID uint) (Cart, error)
 	createFunc       func(ctx context.Context, c *Cart) error
-	saveItemFunc     func(ctx context.Context, item *CartItem) error
 	addItemFunc      func(ctx context.Context, cartID uint, productID uint, count int) error
 	setItemCountFunc func(ctx context.Context, cartID uint, itemID uint, count int) error
 	deleteItemFunc   func(ctx context.Context, cartID uint, itemID uint) error
@@ -37,13 +36,6 @@ func (s *stubRepository) GetByUserID(ctx context.Context, userID uint) (Cart, er
 func (s *stubRepository) Create(ctx context.Context, c *Cart) error {
 	if s.createFunc != nil {
 		return s.createFunc(ctx, c)
-	}
-	return nil
-}
-
-func (s *stubRepository) SaveItem(ctx context.Context, item *CartItem) error {
-	if s.saveItemFunc != nil {
-		return s.saveItemFunc(ctx, item)
 	}
 	return nil
 }
